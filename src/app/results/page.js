@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Map, Marker, Overlay } from "pigeon-maps";
@@ -215,8 +215,13 @@ function PigeonMap({ results }) {
         ))}
         {selected && (
           <Overlay anchor={[selected.lat, selected.lng]} offset={[120, 70]}>
-            <div className="bg-white p-3 rounded-lg shadow-xl border" style={{ minWidth: "200px" }}>
-              <h4 className="font-bold text-md text-stone-800">{selected.name}</h4>
+            <div
+              className="bg-white p-3 rounded-lg shadow-xl border"
+              style={{ minWidth: "200px" }}
+            >
+              <h4 className="font-bold text-md text-stone-800">
+                {selected.name}
+              </h4>
               <p className="text-sm text-stone-600">{selected.address}</p>
               <p className="text-sm text-stone-500">{selected.phone}</p>
               <button
@@ -233,8 +238,8 @@ function PigeonMap({ results }) {
   );
 }
 
-// --- Main Page ---
-export default function ResultsPage() {
+// --- Inner Results Component (uses useSearchParams) ---
+function ResultsContent() {
   const searchParams = useSearchParams();
   const keyword = searchParams.get("keyword")?.trim().toLowerCase() || "";
   const zip = searchParams.get("zip") || "";
@@ -256,7 +261,7 @@ export default function ResultsPage() {
     };
 
     let searchTerms = [keyword];
-    for (const [key, values] of Object.entries(keywordMap)) {
+    for (const [, values] of Object.entries(keywordMap)) {
       if (values.includes(keyword)) {
         searchTerms = values;
         break;
@@ -306,5 +311,20 @@ export default function ResultsPage() {
         </div>
       )}
     </main>
+  );
+}
+
+// --- Page Component wrapped in Suspense ---
+export default function ResultsPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-stone-50 text-stone-800 px-6 md:px-12 py-10">
+          <p>Loading results...</p>
+        </main>
+      }
+    >
+      <ResultsContent />
+    </Suspense>
   );
 }
